@@ -92,6 +92,12 @@ export function rankRepositories(repositories, proposal, limit = 5) {
 // (manually chosen) repository stays selected and stays offered even when it
 // drops out of the ranked suggestions; a key that is not in the catalog is
 // rejected and never rendered as an option.
+//
+// While no repository has been chosen explicitly, the options carry a leading
+// "" sentinel rendered as an "Auto" entry. Without it the select would display
+// the top-ranked repository as its own value and re-picking that displayed
+// repository would fire no change event, so the choice was never recorded and
+// the next proposal edit silently retargeted it (issue #137).
 export function resolveRepositorySelection(repositories, suggestions, preferredKey = null) {
   const catalog = new Set(repositories.map((repository) => repositoryKey(repository)));
   const rankedKeys = [];
@@ -103,10 +109,15 @@ export function resolveRepositorySelection(repositories, suggestions, preferredK
     }
   }
 
-  const selected = preferredKey && catalog.has(preferredKey) ? preferredKey : (rankedKeys[0] ?? null);
-  const options = selected && !rankedKeys.includes(selected) ? [...rankedKeys, selected] : rankedKeys;
+  const autoKey = rankedKeys[0] ?? null;
+  const withAuto = (keys) => (autoKey ? ["", ...keys] : keys);
 
-  return { options, selected };
+  if (preferredKey && catalog.has(preferredKey)) {
+    const options = withAuto(rankedKeys.includes(preferredKey) ? rankedKeys : [...rankedKeys, preferredKey]);
+    return { options, selected: preferredKey, autoKey };
+  }
+
+  return { options: withAuto(rankedKeys), selected: "", autoKey };
 }
 
 export function createIssueUrl(repository, title, body) {

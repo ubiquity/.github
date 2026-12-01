@@ -16,10 +16,11 @@ logic is the donor's; the corrections made on extraction are described below.
 - A GitHub-style proposal composer with a live title derived from the first line.
 - Live repository suggestions while the user types, ranked by a local keyword match over
   `repositories.json`.
-- A target repository dropdown. Choosing a repository (in the dropdown or by clicking a suggestion
-  card) is an explicit choice: later proposal edits keep that repository selected and keep its
-  option available, even when it drops out of the top suggestions. Only the user changes the
-  target.
+- A target repository dropdown. Until the user chooses, it displays `Auto: <top match>` and follows
+  inference. Choosing a repository (in the dropdown or by clicking a suggestion card) is an explicit
+  choice — including choosing the repository currently on screen. Later proposal edits keep that
+  repository selected and keep its option available, even when it drops out of the top suggestions.
+  Only the user changes the target, and only re-picking `Auto` hands control back to inference.
 - A generated GitHub issue URL with the proposal title and body prefilled through
   `URLSearchParams`. No raw proposal text is inserted into the page as HTML.
 - A best-effort **Copy Link** button. If the browser rejects the clipboard write, the button reports

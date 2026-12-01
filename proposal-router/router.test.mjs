@@ -34,17 +34,39 @@ assert.ok(
 
 const preserved = resolveRepositorySelection(repositories, suggestions, manualKey);
 assert.equal(preserved.selected, manualKey);
-assert.deepEqual(preserved.options, [...suggestions.map(({ repository }) => repositoryKey(repository)), manualKey]);
+assert.deepEqual(preserved.options, ["", ...suggestions.map(({ repository }) => repositoryKey(repository)), manualKey]);
+assert.ok(preserved.options.includes(""), "the Auto entry stays available so an explicit choice can be released");
 
 // A selection that is not part of the committed catalog is never selected or offered.
 const rejected = resolveRepositorySelection(repositories, suggestions, "some-org/not-in-catalog");
-assert.equal(rejected.selected, repositoryKey(suggestions[0].repository));
+assert.equal(rejected.selected, "");
 assert.ok(!rejected.options.includes("some-org/not-in-catalog"));
-assert.ok(rejected.options.every((key) => repositories.some((repository) => repositoryKey(repository) === key)));
+assert.ok(rejected.options.every((key) => key === "" || repositories.some((repository) => repositoryKey(repository) === key)));
 
-// Without a manual choice the top-ranked suggestion stays selected.
+// Without an explicit choice the select rests on the "" Auto sentinel instead
+// of on the top-ranked key itself, so re-picking the repository currently on
+// screen fires a change event and records the choice (issue #137 regression).
 const automatic = resolveRepositorySelection(repositories, suggestions, null);
-assert.equal(automatic.selected, repositoryKey(suggestions[0].repository));
-assert.deepEqual(automatic.options, suggestions.map(({ repository }) => repositoryKey(repository)));
+assert.equal(automatic.selected, "");
+assert.deepEqual(automatic.options, ["", ...suggestions.map(({ repository }) => repositoryKey(repository))]);
+assert.equal(automatic.autoKey, repositoryKey(suggestions[0].repository));
+
+// Picking that displayed repository explicitly must survive later proposal
+// edits that re-rank the catalog with a different repository on top.
+const displayedKey = automatic.autoKey;
+const laterSuggestions = rankRepositories(repositories, "Fix the cash out interface on pay.ubq.fi because the claim screen is not centered.", 2);
+assert.notEqual(repositoryKey(laterSuggestions[0].repository), displayedKey);
+
+const afterReRank = resolveRepositorySelection(repositories, laterSuggestions, displayedKey);
+assert.equal(afterReRank.selected, displayedKey);
+assert.ok(afterReRank.options.includes(displayedKey), "the explicit choice stays offered even when it drops out of the top suggestions");
+
+// Regression: manual title tracking is wired before the catalog request so a
+// title typed during the in-flight fetch is captured, not overwritten.
+const mainSource = await readFile(new URL("./main.js", import.meta.url), "utf8");
+const titleWiringIndex = mainSource.indexOf('titleInput.addEventListener("input"');
+const catalogAwaitIndex = mainSource.indexOf("await loadRepositories()");
+assert.ok(titleWiringIndex !== -1 && catalogAwaitIndex !== -1);
+assert.ok(titleWiringIndex < catalogAwaitIndex, "the manual title listener must be registered before the first await");
 
 console.log("proposal-router tests passed");
