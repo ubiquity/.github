@@ -32,6 +32,17 @@ class Element {
     }
     return true;
   }
+  // Model native <select> semantics: picking an option equal to the committed
+  // value changes nothing and fires no change event (this is exactly how bug
+  // #137 escaped its listener); only a differing pick fires.
+  userPick(value) {
+    if (value === this.value) {
+      return false;
+    }
+    this.value = value;
+    this.dispatchEvent(new Event("change"));
+    return true;
+  }
   replaceChildren(...nodes) {
     this.children = [...nodes];
   }
@@ -89,16 +100,23 @@ assert.equal(happy.node("repository").children[0].value, "");
 assert.match(happy.node("repository").children[0].textContent, /^Auto: ubiquity\/pay\.ubq\.fi$/);
 
 // Picking the repository currently on screen must record an explicit choice.
+// Auto mode parks the committed value on "", so this pick differs from the
+// committed value and fires a change event (the same pick fired nothing in a
+// real browser before the sentinel existed, which is how #137 stayed invisible).
 const displayed = happy.node("repository").children.find((option) => option.value !== "");
-enter(happy.node("repository"), displayed.value, "change");
+assert.ok(happy.node("repository").userPick(displayed.value), "an explicit pick of the displayed repository must fire change");
 assert.equal(happy.node("repository").value, displayed.value);
+
+// Re-picking the already-committed repository fires nothing but must not lose
+// the recorded choice either.
+assert.equal(happy.node("repository").userPick(displayed.value), false);
 
 // Later edits that re-rank the catalog must not retarget the explicit choice.
 enter(happy.node("proposal"), "Route webhook to kernel plugin");
 assert.match(happy.node("issue-link").href, /\/ubiquity\/pay\.ubq\.fi\/issues\/new/, "the explicit choice must survive re-ranking");
 
 // Picking Auto again deliberately releases the choice back to inference.
-enter(happy.node("repository"), "", "change");
+assert.ok(happy.node("repository").userPick(""));
 assert.match(happy.node("issue-link").href, /\/ubiquity-os-kernel\/issues\/new/, "Auto must resume following the top-ranked suggestion");
 
 // Scenario 2: the catalog request fails; the error notice must survive later edits.
