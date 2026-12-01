@@ -70,12 +70,16 @@ The ranking, URL, and selection logic can be checked without installing dependen
 
 ```bash
 node proposal-router/router.test.mjs
+node proposal-router/main.test.mjs
 ```
 
-Deno's Node compatibility runs the same script:
+The first covers the router functions; the second drives `main.js` through a minimal DOM stub,
+including text typed while the catalog request is still in flight and a failed catalog fetch.
+Deno's Node compatibility runs the same scripts:
 
 ```bash
 deno run --allow-read proposal-router/router.test.mjs
+deno run --allow-read proposal-router/main.test.mjs
 ```
 
-Both should print `proposal-router tests passed` and exit 0.
+Both should print `… tests passed` and exit 0.

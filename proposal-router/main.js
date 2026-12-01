@@ -109,6 +109,12 @@ function updateIssueLink() {
 }
 
 function updateSuggestions() {
+  // Catalog unavailable: keep the error notice and the disabled select instead
+  // of re-rendering empty suggestions over them on the next proposal edit.
+  if (repositorySelect.disabled) {
+    return;
+  }
+
   const proposal = proposalInput.value;
   currentSuggestions = rankRepositories(repositories, proposal, 5);
 
